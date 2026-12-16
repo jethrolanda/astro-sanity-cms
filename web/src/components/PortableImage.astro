@@ -1,0 +1,16 @@
+---
+interface Props {
+	node: {
+		asset?: { url?: string };
+		alt?: string;
+	};
+}
+
+const { node } = Astro.props;
+---
+
+{node.asset?.url && (
+	<figure class="prose-image">
+		<img src={node.asset.url} alt={node.alt ?? ''} loading="lazy" decoding="async" />
+	</figure>
+)}

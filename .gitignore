@@ -1,0 +1,14 @@
+# Keep the nested repository history locally without committing it.
+**/.git-monorepo-backup/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+**/.astro/
+**/.sanity/
+*.tsbuildinfo

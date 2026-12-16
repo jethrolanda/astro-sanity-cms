@@ -1,0 +1,45 @@
+---
+import type { Article } from '../data/articles';
+
+interface Props {
+	article: Article;
+	featured?: boolean;
+}
+
+const { article, featured = false } = Astro.props;
+const cover = article.coverImage?.url;
+---
+
+<article class:list={['article-card', featured && 'article-card-featured']}>
+	<a class="card-image-link" href={`/notes/${article.slug}/`} aria-label={`Read ${article.title}`}>
+		<div class:list={['article-art', article.coverArt]} aria-hidden="true">
+			{cover && (
+				<img
+					class="cover-image"
+					src={cover}
+					alt={article.coverImage?.alt ?? ''}
+					loading="lazy"
+					decoding="async"
+				/>
+			)}
+			{!cover && <span class="art-caption">{article.artCaption}</span>}
+			<span class="art-index">{article.issue}</span>
+		</div>
+	</a>
+	<div class="article-card-copy">
+		<div class="article-meta">
+			<a class="eyebrow category-link" href={`/topics/${article.category.slug}/`}>
+				{article.category.title}
+			</a>
+			<span class="meta-dot" aria-hidden="true"></span>
+			<time datetime={article.publishedAt}>{article.dateLabel}</time>
+		</div>
+		<h3><a href={`/notes/${article.slug}/`}>{article.title}</a></h3>
+		<p>{article.excerpt}</p>
+		<div class="card-byline">
+			<span class="author-avatar" aria-hidden="true">{article.author.initials}</span>
+			<span>{article.author.name}</span>
+			<span class="reading-time">{article.readingTime} min read</span>
+		</div>
+	</div>
+</article>

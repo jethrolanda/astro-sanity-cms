@@ -1,0 +1,37 @@
+---
+import ArticleCard from '../../components/ArticleCard.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getArticles } from '../../data/articles';
+
+export async function getStaticPaths() {
+	const articles = (await getArticles()).filter((article) => !article.seo?.noIndex);
+	const categories = [...new Map(articles.map((article) => [article.category.slug, article.category])).values()];
+	return categories.map((category) => ({
+		params: { slug: category.slug },
+		props: { category, articles: articles.filter((article) => article.category.slug === category.slug) },
+	}));
+}
+
+const { category, articles } = Astro.props;
+---
+
+<SiteLayout
+	title={`${category.title} — Astro Fieldnotes`}
+	description={`Explore Astro Fieldnotes on ${category.title.toLowerCase()}: practical ideas and clear explanations for building with Astro.`}
+>
+	<section class="topic-page wrap">
+		<nav class="breadcrumbs" aria-label="Breadcrumb">
+			<a href="/">Home</a><span aria-hidden="true">/</span><a href="/#field-guide">Field guide</a><span aria-hidden="true">/</span>
+			<span aria-current="page">{category.title}</span>
+		</nav>
+		<div class="topic-heading">
+			<p class="eyebrow">FIELD GUIDE / TOPIC</p>
+			<h1>{category.title}<span>.</span></h1>
+			<p>A collection of field notes on {category.title.toLowerCase()}, made to be useful and easy to put into practice.</p>
+		</div>
+		<div class="article-grid topic-article-grid">
+			{articles.map((article) => <ArticleCard article={article} />)}
+		</div>
+		<a class="text-link topic-back" href="/#field-guide">← Back to the field guide</a>
+	</section>
+</SiteLayout>

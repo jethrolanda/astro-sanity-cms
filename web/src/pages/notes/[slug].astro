@@ -1,0 +1,113 @@
+---
+import { PortableText } from 'astro-portabletext';
+import PortableImage from '../../components/PortableImage.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getArticles, type Article } from '../../data/articles';
+
+export async function getStaticPaths() {
+	const articles = await getArticles();
+	return articles.map((post) => ({
+		params: { slug: post.slug },
+		props: { post, articles },
+	}));
+}
+
+const { post, articles } = Astro.props as { post: Article; articles: Article[] };
+const title = post.seo?.title ?? `${post.title} — Astro Fieldnotes`;
+const description = post.seo?.description ?? post.excerpt;
+const image = post.coverImage?.url ?? '/og-cover.svg';
+const portableComponents = { type: { image: PortableImage } };
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: post.title,
+	description,
+	datePublished: post.publishedAt,
+	author: { '@type': 'Person', name: post.author.name },
+	mainEntityOfPage: Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined,
+	image: new URL(image, Astro.site ?? Astro.url).toString(),
+};
+---
+
+<SiteLayout
+	title={title}
+	description={description}
+	image={image}
+	noIndex={post.seo?.noIndex}
+	type="article"
+	structuredData={structuredData}
+>
+	<article class="post-page wrap">
+		<nav class="breadcrumbs" aria-label="Breadcrumb">
+			<a href="/">Home</a><span aria-hidden="true">/</span>
+			<a href="/#latest">Journal</a><span aria-hidden="true">/</span>
+			<span aria-current="page">{post.category.title}</span>
+		</nav>
+		<header class="post-header">
+			<a class="eyebrow category-link" href={`/topics/${post.category.slug}/`}>{post.category.title}</a>
+			<h1>{post.title}</h1>
+			<p class="post-deck">{post.excerpt}</p>
+			<div class="post-author-row">
+				<span class="author-avatar author-avatar-large">{post.author.initials}</span>
+				<div>
+					<strong>{post.author.name}</strong>
+					<p><time datetime={post.publishedAt}>{post.dateLabel}</time><span>·</span>{post.readingTime} min read</p>
+				</div>
+			</div>
+		</header>
+		<div class:list={['post-hero-art', post.coverArt]}>
+			<span class="post-art-label">{post.artCaption}</span>
+			<div class="featured-art-grid" aria-hidden="true">
+				<span class="featured-block block-a"></span>
+				<span class="featured-block block-b"></span>
+				<span class="featured-block block-c"></span>
+				<span class="featured-block block-d"></span>
+			</div>
+		</div>
+		<div class="post-layout">
+			<aside class="post-aside">
+				<p class="eyebrow">IN THIS NOTE</p>
+				<a href="#article-body">The idea</a>
+				<a href="#more-notes">Keep exploring</a>
+				<p class="post-aside-callout">Built with Astro<br />and Sanity.</p>
+			</aside>
+			<div class="prose" id="article-body">
+				<PortableText value={post.body} components={portableComponents} />
+				<div class="post-endmark" aria-label="End of article">✳</div>
+				<div class="post-share">
+					<span class="eyebrow">PASS IT ON</span>
+					<a href={`mailto:?subject=${encodeURIComponent(post.title)}&body=${encodeURIComponent(Astro.url.href)}`}>
+						Share this note <span aria-hidden="true">↗</span>
+					</a>
+				</div>
+			</div>
+		</div>
+	</article>
+	<section class="more-notes-section" id="more-notes">
+		<div class="wrap">
+			<div class="section-heading">
+				<div><p class="eyebrow">KEEP EXPLORING</p><h2>Another good place to start.</h2></div>
+				<a class="text-link" href="/#latest">All notes <span aria-hidden="true">↗</span></a>
+			</div>
+			<div class="article-grid article-grid-related">
+				{
+					articles
+						.filter((article) => article.slug !== post.slug)
+						.filter((article) => !article.seo?.noIndex)
+						.slice(0, 2)
+						.map((article) => (
+							<article class="related-note">
+								<a class:list={['related-art', article.coverArt]} href={`/notes/${article.slug}/`}>
+									<span>{article.issue} / {article.category.title}</span>
+								</a>
+								<a class="eyebrow category-link" href={`/topics/${article.category.slug}/`}>
+									{article.category.title}
+								</a>
+								<h3><a href={`/notes/${article.slug}/`}>{article.title}</a></h3>
+							</article>
+						))
+				}
+			</div>
+		</div>
+	</section>
+</SiteLayout>
